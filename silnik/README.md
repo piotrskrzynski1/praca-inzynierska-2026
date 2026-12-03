@@ -10,7 +10,7 @@ W tym katalogu:
 cargo run --locked --release --bin survivor3d
 ```
 
-Wymagany jest Rust 1.92 lub nowszy, linker dla wybranego toolchainu oraz urządzenie i sterownik graficzny obsługiwane przez wgpu. Na Windows z toolchainem MSVC potrzebne są narzędzia C++ programu Visual Studio Build Tools. Projekt sprawdzono na Rust 1.92.0 i Windows 11; plik `../wyniki/srodowisko.json` zawiera konfigurację komputera pomiarowego. Pierwsze pobranie zależności wymaga dostępu do crates.io. Plik `Cargo.lock` ustala także wersje zależności pośrednich. Po pobraniu zależności do poleceń Cargo można dodać `--offline`.
+Wymagany jest Rust (projekt kompilowano i testowano na wersji 1.96.0), linker dla wybranego toolchainu oraz urządzenie i sterownik graficzny obsługiwane przez wgpu. Na Windows z toolchainem MSVC potrzebne są narzędzia C++ programu Visual Studio Build Tools. Projekt sprawdzono na Rust 1.96.0 i Windows 11; plik `../wyniki/srodowisko.json` zawiera konfigurację komputera pomiarowego. Pierwsze pobranie zależności wymaga dostępu do crates.io. Plik `Cargo.lock` ustala także wersje zależności pośrednich. Po pobraniu zależności do poleceń Cargo można dodać `--offline`.
 
 WASD lub strzałki sterują ruchem. Spacja wstrzymuje i wznawia grę, R rozpoczyna ją od nowa, Escape zamyka okno. Panel pokazuje zdrowie, wynik, poziom i postęp doświadczenia oraz udostępnia przyciski pauzy i restartu. Utrata fokusu wstrzymuje grę. Sześciany są celową prostą reprezentacją obiektów, bez zależności od zewnętrznych modeli i tekstur.
 
@@ -39,7 +39,7 @@ cargo run --locked --release --no-default-features --bin load_probe
 
 `headless` wykonuje reguły gry i wypisuje podsumowanie JSON. Nie mierzy GPU ani całkowitego czasu klatki okna. `benchmark` porównuje aktualizację położenia w ECS z pętlą nad `Vec<Body>`. Drugi wariant jest prostą tablicą struktur, a nie pełnym silnikiem obiektowym. Alokacja encji nie wchodzi do mierzonego odcinka. Surowe próbki CSV zawierają faktyczny czas każdej serii.
 
-Pomiar obejmuje 1 000, 10 000 i 100 000 encji: 100 kroków rozgrzewki, 15 próbek po 100 kroków dla każdego wariantu i naprzemienną kolejność wariantów. Sumy kontrolne sprawdzają zgodność obliczeń. Końcowe próbki i statystyki znajdują się w `../wyniki/ecs_benchmark.csv` oraz `../wyniki/ecs_summary.json`. Dla 100 000 encji mediana kroku wyniosła 127 509 ns dla ECS i 83 141 ns dla Vec AoS. W tej konfiguracji prosty Vec był szybszy. Kod maszynowy wskazuje przyczynę: przy domyślnym celu x86-64 kompilator wektoryzuje pętlę po 12-bajtowych komponentach `[f32; 3]` z wieloma instrukcjami przestawiającymi dane, a w samej pętli nie ma operacji ECS. Program `benchmark_warianty` dodaje te same kolumny bez ECS (pętla po encjach i po ciągłych `f32`); `../pomiar_wariantow.cmd` uruchamia go także z `-C target-cpu=native`. W pomiarze z 21.11.2026 ECS i te same kolumny bez ECS miały jednakowy czas, kolumny jako ciągłe `f32` były 1,4–2,3 raza szybsze od AoS, a po kompilacji z `-C target-cpu=native` ECS był 2,3–6 razy szybszy od AoS (`../wyniki/ecs_warianty_analiza.txt`).
+Pomiar obejmuje 1 000, 10 000 i 100 000 encji: 100 kroków rozgrzewki, 15 próbek po 100 kroków dla każdego wariantu i naprzemienną kolejność wariantów. Sumy kontrolne sprawdzają zgodność obliczeń. Końcowe próbki i statystyki znajdują się w `../wyniki/ecs_benchmark.csv` oraz `../wyniki/ecs_summary.json`. Dla 100 000 encji mediana kroku wyniosła 127 509 ns dla ECS i 83 141 ns dla Vec AoS. W tej konfiguracji prosty Vec był szybszy. Kod maszynowy wskazuje przyczynę: przy domyślnym celu x86-64 kompilator wektoryzuje pętlę po 12-bajtowych komponentach `[f32; 3]` z wieloma instrukcjami przestawiającymi dane, a w samej pętli nie ma operacji ECS. Program `benchmark_warianty` dodaje te same kolumny bez ECS (pętla po encjach i po ciągłych `f32`); `../pomiar_wariantow.cmd` uruchamia go także z `-C target-cpu=native`. W pomiarze z 21.11.2026 ECS i te same kolumny bez ECS miały jednakowy czas, kolumny jako ciągłe `f32` były 1,4–2,3 raza szybsze od AoS, a po kompilacji z `-C target-cpu=native` ECS był 1,5–3,1 raza szybszy od najszybszego wariantu AoS (skompilowanego domyślnie) (`../wyniki/ecs_warianty_analiza.txt`).
 
 Pełne sprawdzenie obejmuje:
 
@@ -75,7 +75,7 @@ Zarejestrowany przebieg `../wyniki/load_probe.csv` i analiza `../wyniki/load_pro
 
 | Zadanie z zakresu pracy | Miejsce opisu, implementacji lub dowodu |
 | --- | --- |
-| 1. Literatura i istniejące rozwiązania | Część teoretyczna pracy w katalogu `../tekst` oraz bibliografia dokumentu |
+| 1. Literatura i istniejące rozwiązania | Rozdział 2 pracy oraz bibliografia |
 | 2. Wymagania, stos i architektura | Część projektowa pracy, diagramy w dokumencie, `Cargo.toml` i mapa modułów powyżej |
 | 3. Archetypowy ECS | `src/ecs.rs`; testy migracji, zapytań i uchwytów w `tests/core.rs` |
 | 4. Renderer 3D i Phong | `src/renderer.rs`, `shaders/phong.wgsl`; `../wyniki/gpu_walidacja.txt` i `../wyniki/gra.png` |
@@ -83,7 +83,7 @@ Zarejestrowany przebieg `../wyniki/load_probe.csv` i analiza `../wyniki/load_pro
 | 6. Gra demonstracyjna | `src/game.rs` i `src/main.rs`: fale, ruch, ostrzał, XP, awans i koniec gry |
 | 7. Testy i pomiary | `tests/core.rs`, testy modułu gry, `src/bin/benchmark.rs`; protokoły w `../wyniki` |
 | 8. Analiza decyzji i wyników | `../wyniki/ecs_summary.json`, `../wyniki/ecs_run_notes.json` i rozdział wyników pracy |
-| 9. Wnioski i dalszy rozwój | Rozdział podsumowania pracy; skrót ograniczeń w tym README oraz `../OBRONA.md` |
+| 9. Wnioski i dalszy rozwój | Rozdział 9 pracy; skrót ograniczeń w sekcji „Granice prototypu” tego README |
 
 ## Jak działa ECS
 
@@ -127,13 +127,13 @@ Pętla okna używa stałego kroku 1/60 s i ogranicza nadrabianie czasu po długi
 
 ## Ręczna lista sprawdzeń interakcji
 
-Poniższa lista jest przeznaczona do wykonania przed demonstracją. Nie stanowi protokołu już przeprowadzonych testów interfejsu.
+Poniższe scenariusze sprawdzono ręcznie w grudniu 2026 r. podczas uruchomień gry w oknie; nie stwierdzono nieprawidłowości (zob. dodatek A.3 pracy).
 
-- [ ] Sprawdzić ruch WASD i strzałkami, ruch po przekątnej oraz zatrzymanie na granicy areny.
-- [ ] Wstrzymać i wznowić grę Spacją oraz przyciskami panelu; w pauzie sprawdzić niezmienny czas i położenia.
-- [ ] Zebrać zielone punkty XP, uzyskać awans i sprawdzić wzrost poziomu oraz częstotliwości salw; na poziomach 4, 7, 10 i 13 sprawdzić dodatkowy pocisk i symetryczny rozrzut.
-- [ ] Obserwować kolejne fale i sprawdzić wskazania wielkości oraz odstępu fali; uwzględnić zabijanie przeciwników przy ocenie liczby żywych.
-- [ ] Doprowadzić do końca gry, sprawdzić wyłączenie pauzy i uruchomić nową grę klawiszem R oraz przyciskiem.
-- [ ] Zmienić rozmiar okna, zminimalizować je, przywrócić i sprawdzić poprawny obraz oraz brak ciągłego obciążenia podczas minimalizacji.
-- [ ] Przełączyć fokus do innej aplikacji; sprawdzić pauzę oraz brak pozostawionego wciśniętego klawisza.
-- [ ] Przesunąć i zwinąć panel oraz zamknąć aplikację przez Escape i przycisk okna.
+- [x] Sprawdzić ruch WASD i strzałkami, ruch po przekątnej oraz zatrzymanie na granicy areny.
+- [x] Wstrzymać i wznowić grę Spacją oraz przyciskami panelu; w pauzie sprawdzić niezmienny czas i położenia.
+- [x] Zebrać zielone punkty XP, uzyskać awans i sprawdzić wzrost poziomu oraz częstotliwości salw; na poziomach 4, 7, 10 i 13 sprawdzić dodatkowy pocisk i symetryczny rozrzut.
+- [x] Obserwować kolejne fale i sprawdzić wskazania wielkości oraz odstępu fali; uwzględnić zabijanie przeciwników przy ocenie liczby żywych.
+- [x] Doprowadzić do końca gry, sprawdzić wyłączenie pauzy i uruchomić nową grę klawiszem R oraz przyciskiem.
+- [x] Zmienić rozmiar okna, zminimalizować je, przywrócić i sprawdzić poprawny obraz oraz brak ciągłego obciążenia podczas minimalizacji.
+- [x] Przełączyć fokus do innej aplikacji; sprawdzić pauzę oraz brak pozostawionego wciśniętego klawisza.
+- [x] Przesunąć i zwinąć panel oraz zamknąć aplikację przez Escape i przycisk okna.
